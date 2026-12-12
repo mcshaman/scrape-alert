@@ -1,6 +1,6 @@
 {
 	"name": "scrape-alert",
-	"version": "4.2.0",
+	"version": "5.0.0",
 	"description": "Scrapes web pages on a schedule and emails an alert when elements matching a selector and pattern appear.",
 	"private": true,
 	"license": "ISC",
@@ -23,7 +23,7 @@
 		"prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
 		"start": "node ./src/bin/scrape-alert.ts ./config.mjs",
 		"start:container": "./scripts/run.sh",
-		"demo": "node ./src/bin/scrape-alert.ts ./config-demo.ts",
+		"demo": "node ./src/bin/scrape-alert.ts --test-smtp ./config-demo.ts",
 		"demo:container": "./scripts/demo.sh",
 		"report": "node ./src/bin/send-report.ts",
 		"test": "node --test 'src/**/*.test.ts'",

@@ -12,19 +12,21 @@ Scrape Alert watches web pages and emails when something appears. For each **tar
 4. emails an alert with a full-page screenshot when anything matches (or when the page fails to load, or a selector function finds nothing),
 5. appends a result to `results.json`.
 
-A separate `send-report` command emails a digest of `results.json` and can purge it. Both are typically run on a schedule (cron) via the Docker image.
+A separate `send-report` command emails a digest of `results.json` and can purge it. It can take the same config file, using only its `from`, `to` and SMTP settings. Both are typically run on a schedule (cron) via the Docker image.
 
 ## Layout
 
 ```
-src/bin/scrape-alert.ts   CLI: scrape-alert <config> [--results path]
-src/bin/send-report.ts    CLI: send-report --from --to [--purge] [--smtp-*] [--results path]
+src/bin/scrape-alert.ts   CLI: scrape-alert [--results path] [--test-smtp] <config>
+src/bin/send-report.ts    CLI: send-report [--from] [--to] [--purge] [--smtp-*] [--test-smtp] [--results path] [config]
 src/lib/types.ts          Public types: Config, Target, Result, ...
 src/lib/scrapeAlert.ts    Orchestrates scraping all targets, emails and result recording
 src/lib/scrape.ts         Scrapes one target; calls onLoadError / onNoMatch / onMatch hooks
 src/lib/sendReport.ts     Builds and sends the digest email
 src/lib/results.ts        JSON-file results store (atomic writes)
-src/lib/makeEmail.ts      nodemailer wrapper; falls back to an Ethereal test account
+src/lib/smtpOptionsFromEnv.ts  SMTP_* environment variables, and merging SMTP settings by precedence
+src/lib/loadConfig.ts     Imports a config module (shared by both CLIs)
+src/lib/makeEmail.ts      nodemailer wrapper; fails on missing SMTP settings unless an Ethereal test account is asked for
 src/lib/*.test.ts         Tests, next to the code they cover
 config-demo.ts            Demo config (self-contained data: URL pages)
 scripts/run.sh            Runs the Docker image against a host config file
@@ -34,7 +36,7 @@ scripts/check_version.sh  Fails unless the version is greater than a base commit
 .github/workflows/ci.yml  Lint, type check, test, build; push to Docker Hub on version tags
 ```
 
-`config.mjs`/`config.ts` and `results.json` are user data and are git-ignored. Never commit them: config files contain SMTP credentials.
+`config.mjs`/`config.ts` and `results.json` are user data and are git-ignored. Never commit them: config files may contain SMTP credentials.
 
 ## Runtime and TypeScript
 
@@ -68,7 +70,8 @@ npm run demo:container # run the demo in Docker
 - **Modules:** one main function per file as the default export; export supporting types and small helpers by name.
 - **Types:** strict mode with `noUncheckedIndexedAccess`. Prefer `interface` for object shapes, put shared/public types in `src/lib/types.ts`, and avoid `any`.
 - **Dependencies:** prefer Node built-ins (`node:test`, `node:util` `parseArgs`, `node:fs/promises`) over new packages. Runtime dependencies are deliberately just `puppeteer` and `nodemailer`.
-- **Errors:** a failure for one target must not stop the others. Log with `log(message, { prefix: target.name })` and carry on.
+- **Errors:** a failure for one target must not stop the others. Log with `log(message, { prefix: target.name })` and carry on. But never swallow a failure that nothing else reports: an email or results write that fails must still make the command exit 1 (`scrapeAlert` throws an `AggregateError` once every target is done; `sendReport` throws).
+- **SMTP settings:** precedence is flag, then config, then `SMTP_*` environment variable. A missing setting is an error; the Ethereal test account is only used with `--test-smtp`.
 - **Config compatibility:** `Config`/`Target` are the user-facing contract. Changing them is a breaking change; update `config-demo.ts`, the README and the major version.
 
 ## Testing
@@ -76,7 +79,7 @@ npm run demo:container # run the demo in Docker
 - Use the built-in [`node:test`](https://nodejs.org/api/test.html) runner and `node:assert/strict`. Use `mock` from `node:test` for spies, stubs and fake timers. Don't add Mocha, Jest, Vitest or Sinon.
 - Name test files `*.test.ts`, next to the module they test.
 - Browser tests launch Puppeteer with `--no-sandbox` and use `page.setContent()` or a local `node:http` server. Never depend on external websites.
-- Tests must not send real email or touch `./results.json`: use a temporary directory for results files.
+- Tests must not send real email or touch `./results.json`: use a temporary directory for results files. To make sending fail, point SMTP at `closedPort()` (`src/lib/closedPort.ts`).
 - `await` every `assert.rejects`.
 
 ## CI/CD and releases

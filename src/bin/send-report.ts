@@ -1,11 +1,20 @@
 #!/usr/bin/env node
 
 import { parseArgs } from 'node:util'
+import describeError from '../lib/describeError.ts'
+import loadConfig from '../lib/loadConfig.ts'
+import log from '../lib/log.ts'
 import sendReport from '../lib/sendReport.ts'
+import smtpOptionsFromEnv, { mergeSmtpOptions, parsePort } from '../lib/smtpOptionsFromEnv.ts'
+import type { Config } from '../lib/types.ts'
 
 const HELP = `
 	Usage
-	  $ send-report --from <address> --to <addresses> [options]
+	  $ send-report [options] [config]
+
+	Arguments
+	  config       Optional path to a scrape-alert config module. Its 'from', 'to' and SMTP settings are used
+	               for any option not given on the command line; its targets are ignored.
 
 	Options
 	  --from       Senders email address. Can be plain 'sender@server.com' or formatted '"Sender Name" <sender@server.com>'.
@@ -16,21 +25,29 @@ const HELP = `
 
 	  --results    Path to the results file (defaults to ./results.json).
 
-	  --smtp-host  SMTP server hostname or IP address. Defaults to the SMTP_HOST environment variable.
+	  --smtp-host  SMTP server hostname or IP address.
 
-	  --smtp-pass  SMTP user password. Defaults to the SMTP_PASS environment variable.
+	  --smtp-pass  SMTP user password.
 
-	  --smtp-port  SMTP server port. Defaults to the SMTP_PORT environment variable.
+	  --smtp-port  SMTP server port.
 
-	  --smtp-user  SMTP user name. Defaults to the SMTP_USER environment variable.
+	  --smtp-user  SMTP user name.
+
+	  --test-smtp  Send the report to a throwaway Ethereal test inbox instead of the configured SMTP server.
 
 	  --help       Show this help.
 
-	If any of the SMTP settings are missing, a throwaway Ethereal test account is used.
-	Prefer SMTP_PASS to --smtp-pass: command-line arguments are visible to other users in the process list.
+	Environment
+	  SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS are used for any SMTP setting that is neither a flag
+	  nor in the config. Prefer SMTP_PASS to --smtp-pass: command-line arguments are visible to other users
+	  in the process list.
+	  TZ sets the time zone of the report's dates and of log time stamps.
+
+	Exits with 1 if the report couldn't be sent (the results are kept) or the results couldn't be purged.
 `
 
-const { values } = parseArgs({
+const { values, positionals } = parseArgs({
+	allowPositionals: true,
 	options: {
 		from: { type: 'string' },
 		to: { type: 'string' },
@@ -40,6 +57,7 @@ const { values } = parseArgs({
 		'smtp-port': { type: 'string' },
 		'smtp-user': { type: 'string' },
 		'smtp-pass': { type: 'string' },
+		'test-smtp': { type: 'boolean', default: false },
 		help: { type: 'boolean', short: 'h' },
 	},
 })
@@ -49,30 +67,35 @@ if (values.help) {
 	process.exit(0)
 }
 
-const { from, to } = values
+const [configPath] = positionals
 
-if (!from || !to) {
-	console.error('Both --from and --to are required.')
-	console.log(HELP)
-	process.exit(1)
+try {
+	const config: Partial<Config> = configPath ? await loadConfig(configPath) : {}
+
+	const from = values.from ?? config.from
+	const to = values.to ?? config.to
+
+	if (!from || !to) {
+		console.log(HELP)
+		throw new Error('A sender and recipients are required: pass --from and --to, or a config that sets them.')
+	}
+
+	const flags = {
+		smtpHost: values['smtp-host'],
+		smtpPort: parsePort(values['smtp-port'], '--smtp-port'),
+		smtpUser: values['smtp-user'],
+		smtpPass: values['smtp-pass'],
+	}
+
+	await sendReport({
+		from,
+		to,
+		...mergeSmtpOptions(flags, config, smtpOptionsFromEnv()),
+		purge: values.purge,
+		resultsPath: values.results,
+		testSmtp: values['test-smtp'],
+	})
+} catch (error) {
+	log(`send-report failed: ${describeError(error)}`)
+	process.exitCode = 1
 }
-
-const { env } = process
-const smtpPortText = values['smtp-port'] ?? env.SMTP_PORT
-const smtpPort = smtpPortText === undefined ? undefined : Number(smtpPortText)
-
-if (smtpPort !== undefined && !Number.isInteger(smtpPort)) {
-	console.error('--smtp-port (or SMTP_PORT) must be a number.')
-	process.exit(1)
-}
-
-await sendReport({
-	from,
-	to,
-	purge: values.purge,
-	resultsPath: values.results,
-	smtpHost: values['smtp-host'] ?? env.SMTP_HOST,
-	smtpPort,
-	smtpUser: values['smtp-user'] ?? env.SMTP_USER,
-	smtpPass: values['smtp-pass'] ?? env.SMTP_PASS,
-})

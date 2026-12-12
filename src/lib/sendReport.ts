@@ -8,6 +8,8 @@ export interface SendReportOptions extends EmailOptions {
 	purge?: boolean
 	/** Defaults to `./results.json` in the working directory. */
 	resultsPath?: string
+	/** Send the report to a throwaway Ethereal test inbox instead of the configured SMTP server. */
+	testSmtp?: boolean
 }
 
 function formatDate(timestamp: number): string {
@@ -43,27 +45,29 @@ export function formatResult(result: Result): string {
 	return `${icon} \t${heading} – ${matchCount} ${matchesText}`
 }
 
-/** Emails a summary of every recorded result, optionally purging them afterwards. */
+/**
+ * Emails a summary of every recorded result, optionally purging them afterwards.
+ *
+ * Rejects if the email can't be sent (the results are kept) or the purged results can't be written.
+ */
 export default async function sendReport(options: SendReportOptions): Promise<void> {
-	const { purge = false, resultsPath } = options
+	const { purge = false, resultsPath, testSmtp } = options
 
 	const results = new Results(resultsPath)
 
-	const email = await makeEmail(options)
+	const email = await makeEmail({ ...options, testAccount: testSmtp })
 
 	const resultsData = await results.getData()
 
-	try {
-		log('sending results email')
+	log('sending results email')
 
+	try {
 		await email({
 			subject: '📊 Scrape Alert: Results',
 			text: resultsData.map(formatResult).join('\n\n'),
 		})
 	} catch (error) {
-		log(`email failed to send - ${error}`)
-
-		return
+		throw new Error('report email failed to send, results kept', { cause: error })
 	}
 
 	if (purge) {
@@ -74,7 +78,7 @@ export default async function sendReport(options: SendReportOptions): Promise<vo
 		try {
 			await results.write()
 		} catch (error) {
-			log(`failed to purge results - ${error}`)
+			throw new Error('report sent, but failed to purge results', { cause: error })
 		}
 	}
 }

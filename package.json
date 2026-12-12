@@ -26,7 +26,10 @@
 		"demo:container": "./scripts/demo.sh",
 		"report": "node ./src/bin/send-report.ts",
 		"test": "node --test 'src/**/*.test.ts'",
+		"lint": "biome check",
+		"lint:fix": "biome check --write",
 		"typecheck": "tsc",
+		"check": "npm run lint && npm run typecheck && npm test",
 		"build": "docker build --tag scrape-alert:latest ."
 	},
 	"dependencies": {
@@ -34,6 +37,7 @@
 		"puppeteer": "^26.1.0"
 	},
 	"devDependencies": {
+		"@biomejs/biome": "^2.6.10",
 		"@types/node": "^26.6.12",
 		"typescript": "^7.0.2"
 	}

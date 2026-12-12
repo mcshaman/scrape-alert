@@ -86,7 +86,7 @@ npm run demo:container # run the demo in Docker
 To release:
 
 1. on the pull request branch, run `npm run bump:patch`, `bump:minor` or `bump:major` (semver; breaking config/CLI changes are major). It sets `package.json` and `package-lock.json` to the next version after HEAD's, without committing or tagging; include it in the commit it belongs to. Every commit must raise the version: the pre-commit hook (`.githooks/pre-commit`, enabled by `npm install` through the `prepare` script) rejects one that doesn't, and CI fails any pull request whose version isn't greater than the base branch's. Both use `scripts/check_version.sh`,
-2. after merging, tag the merge commit on `main` with an annotated tag (`git tag -a vX.Y.Z -m vX.Y.Z`) and push the tag.
+2. after merging, tag the merge commit on `main` with an annotated tag (`git tag -a X.Y.Z -m X.Y.Z`) and push the tag.
 
 The tag build pushes `linux/amd64` and `linux/arm64` images to Docker Hub as `<user>/scrape-alert:X.Y.Z`, `X.Y`, `X`, `latest` and `sha-…`. It needs the repository variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`.
 

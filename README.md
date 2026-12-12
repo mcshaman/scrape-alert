@@ -160,8 +160,8 @@ See [AGENTS.md](AGENTS.md) for project conventions.
 
    ```sh
    git checkout main && git pull
-   git tag -a vX.Y.Z -m vX.Y.Z
-   git push origin vX.Y.Z
+   git tag -a X.Y.Z -m X.Y.Z
+   git push origin X.Y.Z
    ```
 
 CI checks the tag matches `package.json`, runs the checks, then pushes the image to Docker Hub. The repository needs:

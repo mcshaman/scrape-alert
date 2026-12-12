@@ -1,6 +1,6 @@
 {
 	"name": "scrape-alert",
-	"version": "4.1.0",
+	"version": "4.1.1",
 	"description": "Scrapes web pages on a schedule and emails an alert when elements matching a selector and pattern appear.",
 	"private": true,
 	"license": "ISC",

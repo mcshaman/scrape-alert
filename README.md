@@ -97,12 +97,14 @@ Results are appended to `./results.json`, or to the path given with `--results`.
 ### Send the results report
 
 ```sh
-node src/bin/send-report.ts --from no-reply@example.com --to me@example.com \
-	--smtp-host smtp.example.com --smtp-port 587 --smtp-user user --smtp-pass password \
+SMTP_PASS=password node src/bin/send-report.ts --from no-reply@example.com --to me@example.com \
+	--smtp-host smtp.example.com --smtp-port 587 --smtp-user user \
 	--purge
 ```
 
 Run `send-report --help` for all options. `--purge` empties the results file once the report has been sent.
+
+Each `--smtp-*` option falls back to an environment variable: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS`. A flag wins over its variable. Pass the password as `SMTP_PASS` rather than `--smtp-pass`, which other users can see in the process list. With Docker, use `docker run -e SMTP_PASS` or `--env-file`.
 
 ## Docker
 

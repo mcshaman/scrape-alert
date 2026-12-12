@@ -1,0 +1,25 @@
+{
+	// Type checking only: Node runs the .ts sources directly via type stripping.
+	"compilerOptions": {
+		"target": "esnext",
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
+		"lib": ["esnext", "dom"],
+		"types": ["node"],
+		"noEmit": true,
+
+		// Keep the sources runnable by Node's type stripping.
+		"allowImportingTsExtensions": true,
+		"verbatimModuleSyntax": true,
+		"erasableSyntaxOnly": true,
+		"isolatedModules": true,
+
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noImplicitOverride": true,
+		"noUnusedLocals": true,
+		"noFallthroughCasesInSwitch": true,
+		"skipLibCheck": true
+	},
+	"include": ["src", "*.ts"]
+}

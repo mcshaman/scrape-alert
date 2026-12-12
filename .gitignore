@@ -1,7 +1,9 @@
 /node_modules
 
 config.mjs
+config.ts
 results.json
+results.json.tmp
 
 *.tgz
 

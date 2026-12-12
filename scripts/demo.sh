@@ -1,6 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-CONFIG_PATH="$(pwd)/config-demo.mjs"
-export CONFIG_PATH
-
-./scripts/run.sh
+CONFIG_PATH="$(pwd)/config-demo.ts" exec ./scripts/run.sh

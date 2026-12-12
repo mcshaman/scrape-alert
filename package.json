@@ -1,37 +1,44 @@
 {
 	"name": "scrape-alert",
-	"version": "3.0.0",
-	"description": "",
-	"bin": {
-		"scrape-alert": "./scrape-alert.js",
-		"send-report": "./send-report.js"
-	},
-	"type": "module",
-	"files": [
-		"lib",
-		"scrape-alert.js",
-		"send-report.js"
-	],
-	"scripts": {
-		"start": "node ./scrape-alert.js",
-		"start:container": "./scripts/run.sh",
-		"demo": "node ./scrape-alert.js ./config-demo.mjs",
-		"demo:container": "./scripts/demo.sh",
-		"test": "mocha ./lib/**/*.test.js",
-		"build": "node ./scripts/build.js"
-	},
+	"version": "4.0.0",
+	"description": "Scrapes web pages on a schedule and emails an alert when elements matching a selector and pattern appear.",
+	"private": true,
 	"license": "ISC",
+	"type": "module",
+	"engines": {
+		"node": ">=26"
+	},
+	"devEngines": {
+		"runtime": {
+			"name": "node",
+			"version": "^26",
+			"onFail": "warn"
+		}
+	},
+	"bin": {
+		"scrape-alert": "./src/bin/scrape-alert.ts",
+		"send-report": "./src/bin/send-report.ts"
+	},
+	"scripts": {
+		"start": "node ./src/bin/scrape-alert.ts ./config.mjs",
+		"start:container": "./scripts/run.sh",
+		"demo": "node ./src/bin/scrape-alert.ts ./config-demo.ts",
+		"demo:container": "./scripts/demo.sh",
+		"report": "node ./src/bin/send-report.ts",
+		"test": "node --test 'src/**/*.test.ts'",
+		"lint": "biome check",
+		"lint:fix": "biome check --write",
+		"typecheck": "tsc",
+		"check": "npm run lint && npm run typecheck && npm test",
+		"build": "docker build --tag scrape-alert:latest ."
+	},
 	"dependencies": {
-		"common-tags": "^1.8.2",
-		"lowdb": "^7.0.1",
-		"meow": "^13.2.0",
-		"nodemailer": "^6.9.13",
-		"puppeteer": "^22.10.0"
+		"nodemailer": "^10.6.6",
+		"puppeteer": "^26.1.0"
 	},
 	"devDependencies": {
-		"@types/mocha": "^10.0.6",
-		"@types/sinon": "^17.0.3",
-		"mocha": "^10.4.0",
-		"sinon": "^18.0.0"
+		"@biomejs/biome": "^2.6.10",
+		"@types/node": "^26.6.12",
+		"typescript": "^7.0.2"
 	}
 }

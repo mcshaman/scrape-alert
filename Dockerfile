@@ -1,24 +1,24 @@
-FROM node:22.2-alpine
+FROM node:26-alpine
 
-RUN apk update && \
-	apk add chromium=125.0.6422.112-r0
+# Use Alpine's Chromium (Puppeteer's bundled Chrome doesn't run on musl and has no arm64 build).
+RUN apk add --no-cache chromium ttf-freefont
 
-WORKDIR /root
+ENV NODE_ENV=production \
+	PUPPETEER_SKIP_DOWNLOAD=true \
+	PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
-ARG PACK_FILE
+WORKDIR /opt/scrape-alert
 
-RUN test -n "$PACK_FILE"
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-COPY "./$PACK_FILE" .
+COPY src ./src
 
-RUN PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
-	npm install --global --only=production $PACK_FILE && \
-	rm -rf $PACK_FILE
+# Node won't strip types from files under node_modules, so link the CLIs rather than `npm install --global`.
+RUN ln -s /opt/scrape-alert/src/bin/scrape-alert.ts /usr/local/bin/scrape-alert && \
+	ln -s /opt/scrape-alert/src/bin/send-report.ts /usr/local/bin/send-report
 
-ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
-
+USER node
 WORKDIR /home/node/app
 
-ENTRYPOINT []
-
-CMD ["scrape-alert"]
+CMD ["scrape-alert", "./config.mjs"]

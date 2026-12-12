@@ -1,10 +1,7 @@
+.DS_Store
+*.tgz
+/data
 /node_modules
-
 config.mjs
-config.ts
 results.json
 results.json.tmp
-
-*.tgz
-
-.DS_Store

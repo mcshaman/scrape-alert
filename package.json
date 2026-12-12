@@ -27,7 +27,7 @@
 		"report": "node ./src/bin/send-report.ts",
 		"test": "node --test 'src/**/*.test.ts'",
 		"typecheck": "tsc",
-		"build": "node ./scripts/build.js"
+		"build": "docker build --tag scrape-alert:latest ."
 	},
 	"dependencies": {
 		"nodemailer": "^10.6.6",

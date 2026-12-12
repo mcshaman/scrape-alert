@@ -1,6 +1,7 @@
 name: CI
 
 # Pull requests and pushes to main are checked and the image is test-built.
+# Pull requests must also bump the version in package.json (npm run bump:*).
 # Pushing a version tag (vX.Y.Z) is a deploy: after the checks pass the
 # multi-arch image is pushed to Docker Hub.
 #
@@ -23,6 +24,20 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  version:
+    name: Check version is bumped
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare package.json version with the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --quiet --depth=1 origin "$BASE_REF"
+          scripts/check_version.sh FETCH_HEAD HEAD
+
   check:
     name: Lint, type check and test
     runs-on: ubuntu-latest

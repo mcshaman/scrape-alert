@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Rejects a commit that doesn't raise the version in package.json over its parent's.
+# Skip it with `git commit --no-verify`.
+set -euo pipefail
+
+GIT_DIR=$(git rev-parse --git-dir)
+
+# Merges, cherry-picks, reverts and rebases replay existing work: don't check them.
+for path in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
+	if [ -e "$GIT_DIR/$path" ]; then
+		exit 0
+	fi
+done
+
+# --amend replaces HEAD, so compare with HEAD's parent. Hooks aren't told about
+# --amend, so look for it in the command line of the git process that ran this hook
+# (git expands aliases before running the command, so aliases are covered).
+BASE=HEAD
+if ps -o args= -p "$PPID" 2>/dev/null | grep --quiet -- ' --amend\( \|$\)'; then
+	BASE=HEAD^
+fi
+
+# The first commit (or amending it) has nothing to compare with.
+if ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
+	exit 0
+fi
+
+if ! scripts/check_version.sh "$BASE" >/dev/null; then
+	echo "Commit rejected. To commit anyway, use git commit --no-verify." >&2
+	exit 1
+fi

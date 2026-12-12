@@ -28,6 +28,9 @@ src/lib/makeEmail.ts      nodemailer wrapper; falls back to an Ethereal test acc
 src/lib/*.test.ts         Tests, next to the code they cover
 config-demo.ts            Demo config (self-contained data: URL pages)
 scripts/run.sh            Runs the Docker image against a host config file
+scripts/bump.sh           Sets the next major/minor/patch version (npm run bump:*), without committing
+scripts/check_version.sh  Fails unless the version is greater than a base commit's; used by the hook and CI
+.githooks/pre-commit      Rejects commits that don't bump the version (enabled by npm install)
 .github/workflows/ci.yml  Lint, type check, test, build; push to Docker Hub on version tags
 ```
 
@@ -61,7 +64,7 @@ npm run demo:container # run the demo in Docker
 
 - **Formatting/linting:** [Biome](https://biomejs.dev) (`biome.json`): tabs, single quotes, no semicolons, 120 columns, sorted imports. Don't hand-format; run `npm run lint:fix`.
 - **Promises:** every promise must be awaited or returned (`noFloatingPromises` is an error). Puppeteer calls like `page.setViewport()` are async.
-- **Naming:** files are camelCase and named after their default export (`scrapeAlert.ts`). Use plain descriptive names; no Hungarian-style prefixes (parameters are `target`, `options`, not `pTarget`). Avoid shadowing an outer variable with a parameter of the same name.
+- **Naming:** JavaScript and TypeScript files are camelCase and named after their default export (`scrapeAlert.ts`). Shell scripts and their functions are snake_case (`check_version.sh`, `version_at`). Use plain descriptive names; no Hungarian-style prefixes (parameters are `target`, `options`, not `pTarget`). Avoid shadowing an outer variable with a parameter of the same name.
 - **Modules:** one main function per file as the default export; export supporting types and small helpers by name.
 - **Types:** strict mode with `noUncheckedIndexedAccess`. Prefer `interface` for object shapes, put shared/public types in `src/lib/types.ts`, and avoid `any`.
 - **Dependencies:** prefer Node built-ins (`node:test`, `node:util` `parseArgs`, `node:fs/promises`) over new packages. Runtime dependencies are deliberately just `puppeteer` and `nodemailer`.
@@ -82,8 +85,8 @@ npm run demo:container # run the demo in Docker
 
 To release:
 
-1. bump `version` in `package.json` (semver; breaking config/CLI changes are major),
-2. commit, then tag `vX.Y.Z` matching that version and push the tag.
+1. on the pull request branch, run `npm run bump:patch`, `bump:minor` or `bump:major` (semver; breaking config/CLI changes are major). It sets `package.json` and `package-lock.json` to the next version after HEAD's, without committing or tagging; include it in the commit it belongs to. Every commit must raise the version: the pre-commit hook (`.githooks/pre-commit`, enabled by `npm install` through the `prepare` script) rejects one that doesn't, and CI fails any pull request whose version isn't greater than the base branch's. Both use `scripts/check_version.sh`,
+2. after merging, tag the merge commit on `main` with an annotated tag (`git tag -a vX.Y.Z -m vX.Y.Z`) and push the tag.
 
 The tag build pushes `linux/amd64` and `linux/arm64` images to Docker Hub as `<user>/scrape-alert:X.Y.Z`, `X.Y`, `X`, `latest` and `sha-…`. It needs the repository variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`.
 

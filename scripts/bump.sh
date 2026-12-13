@@ -29,3 +29,4 @@ NEXT=$(node -p "
 npm version "$NEXT" --no-git-tag-version --allow-same-version >/dev/null
 
 echo "Version $CURRENT → $NEXT (not committed)"
+echo "After merging, tag the merge commit on main (no \"v\" prefix): git tag -a $NEXT -m $NEXT && git push origin $NEXT"

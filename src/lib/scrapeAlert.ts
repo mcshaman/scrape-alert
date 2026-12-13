@@ -8,31 +8,46 @@ import type { Config } from './types.ts'
 export interface ScrapeAlertOptions {
 	/** Defaults to `./results.json` in the working directory. */
 	resultsPath?: string
+	/** Send alerts to a throwaway Ethereal test inbox instead of the configured SMTP server. */
+	testSmtp?: boolean
 }
 
 function screenshotAttachment(screenshot: Screenshot): Mail.Attachment {
 	return { filename: 'screenshot.png', content: Buffer.from(screenshot) }
 }
 
-/** Scrapes every target, emails an alert for each load failure, missing selector or match, and records the results. */
+/**
+ * Scrapes every target, emails an alert for each load failure, missing selector or match, and records the results.
+ *
+ * A failure for one target doesn't stop the others. Once every target has been scraped, rejects with an
+ * `AggregateError` if any alert email couldn't be sent or any result couldn't be recorded, since nothing else
+ * would report those.
+ */
 export default async function scrapeAlert(config: Config, options: ScrapeAlertOptions = {}): Promise<void> {
 	const { targets, synchronous = false } = config
 
 	const results = new Results(options.resultsPath)
 
-	const email = await makeEmail(config)
+	const email = await makeEmail({ ...config, testAccount: options.testSmtp })
+
+	const failures: Error[] = []
+
+	function fail(message: string, error: unknown, prefix?: string) {
+		log(`${message} - ${error}`, { prefix })
+		failures.push(new Error(prefix ? `${prefix}: ${message}` : message, { cause: error }))
+	}
 
 	async function record(name: string, save: () => Promise<void>, notify: () => Promise<unknown>) {
 		try {
 			await save()
 		} catch (error) {
-			log(`Failed to record result - ${error}`, { prefix: name })
+			fail('failed to record result', error, name)
 		}
 
 		try {
 			await notify()
 		} catch (error) {
-			log(`email failed to send - ${error}`, { prefix: name })
+			fail('email failed to send', error, name)
 		}
 	}
 
@@ -97,5 +112,13 @@ export default async function scrapeAlert(config: Config, options: ScrapeAlertOp
 		await Promise.all(targets.map((target) => scrape(target, scrapeOptions)))
 	}
 
-	await results.write()
+	try {
+		await results.write()
+	} catch (error) {
+		fail('failed to write results', error)
+	}
+
+	if (failures.length > 0) {
+		throw new AggregateError(failures, `${failures.length} alert(s) or result(s) went unreported`)
+	}
 }

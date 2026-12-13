@@ -19,6 +19,7 @@ npm run demo           # run the demo config locally with --test-smtp (emails go
 npm run build          # build the Docker image scrape-alert:latest
 npm run demo:container # run the demo in Docker
 npm run bump:patch     # or bump:minor / bump:major; see git-workflow.md
+npm run update:deps    # update dependencies to their latest versions; see git-workflow.md
 ```
 
 ## Environment variables

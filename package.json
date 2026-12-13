@@ -1,6 +1,6 @@
 {
 	"name": "scrape-alert",
-	"version": "5.1.1",
+	"version": "5.2.0",
 	"description": "Scrapes web pages on a schedule and emails an alert when elements matching a selector and pattern appear.",
 	"private": true,
 	"license": "ISC",
@@ -34,14 +34,15 @@
 		"build": "docker build --tag scrape-alert:latest .",
 		"bump:major": "./scripts/bump.sh major",
 		"bump:minor": "./scripts/bump.sh minor",
-		"bump:patch": "./scripts/bump.sh patch"
+		"bump:patch": "./scripts/bump.sh patch",
+		"update:deps": "./scripts/update_deps.sh"
 	},
 	"dependencies": {
 		"nodemailer": "^10.6.6",
 		"puppeteer": "^26.1.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.10",
+		"@biomejs/biome": "^2.6.11",
 		"@types/node": "^26.6.12",
 		"typescript": "^7.0.2"
 	}

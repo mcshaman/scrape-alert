@@ -35,8 +35,10 @@ scripts/run.sh            Runs the Docker image against a host config file
 scripts/demo.sh           Runs the demo config in Docker with --test-smtp
 scripts/bump.sh           Sets the next major/minor/patch version (npm run bump:*), without committing
 scripts/check_version.sh  Fails unless the version is greater than a base commit's; used by the hook and CI
+scripts/update_deps.sh    Updates dependencies to their latest versions and bumps the patch version (npm run update:deps)
 .githooks/pre-commit      Rejects commits that don't bump the version (enabled by npm install)
 .github/workflows/ci.yml  Lint, type check, test, build; push to Docker Hub on version tags
+.github/workflows/update-dependencies.yml  Monthly: runs update_deps.sh and opens a pull request
 docs/                     Agent and contributor guidance, linked from AGENTS.md
 ```
 

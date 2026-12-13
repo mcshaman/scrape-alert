@@ -20,6 +20,12 @@ Read this when committing, branching, opening a pull request or releasing.
   gh pr merge --squash --delete-branch
   ```
 
+## Dependency updates
+
+`npm run update:deps` (`scripts/update_deps.sh`) updates every dependency to its latest version, new majors included, then the rest of `package-lock.json` within its ranges. `@types/node` stays on the Node major in `devEngines.runtime`. If anything changed it bumps the patch version and prints a Markdown summary; it doesn't commit. Run `npm run check` before committing, and after a Puppeteer update also `npm run build` and `npm run demo:container` (see [docker.md](docker.md)).
+
+The **Update dependencies** workflow (`.github/workflows/update-dependencies.yml`) runs the script on `main` at 03:00 UTC on the 1st of each month (or on demand from the Actions tab) and force-pushes the result to the `update-dependencies` branch, opening a **draft** pull request titled `🖍 Update dependencies`, or refreshing the open one and turning it back into a draft. It never merges: review the updates (changelogs of major versions, CI results, and the container demo after a Puppeteer update), then mark the pull request ready and squash-merge it as usual. Pull requests opened by `GITHUB_TOKEN` don't trigger CI, so the workflow starts CI on the branch itself; the pull request's version check job doesn't run, but the script always bumps the version. It needs **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings.
+
 ## Releasing
 
 1. On the pull request branch, bump the version as above. `bump.sh` prints the release command to run after merging.

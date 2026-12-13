@@ -1,5 +1,6 @@
 import puppeteer, { type ElementHandle, type Page } from 'puppeteer'
 import filterAsync from './filterAsync.ts'
+import highlightElements from './highlightElements.ts'
 import isElementMatch from './isElementMatch.ts'
 import log from './log.ts'
 import querySelectorAll from './querySelectorAll.ts'
@@ -31,10 +32,14 @@ export interface ScrapeOptions {
 	onMatch?: (context: MatchContext) => Promise<void>
 }
 
-async function makeScreenshot(page: Page): Promise<Screenshot> {
+/** Takes a full-page screenshot with a box drawn around each of `highlighted`. */
+async function makeScreenshot(page: Page, highlighted: readonly ElementHandle[] = []): Promise<Screenshot> {
 	// Resize viewport to address bug where page doesn't render below fold. See https://github.com/puppeteer/puppeteer/issues/1273.
 	const bodyHeight = await page.evaluate(() => document.body.scrollHeight)
 	await page.setViewport({ width: VIEWPORT_WIDTH, height: bodyHeight })
+
+	// After the resize, so the boxes are drawn on the final layout.
+	await highlightElements(highlighted)
 
 	return await page.screenshot({ fullPage: true })
 }
@@ -102,7 +107,7 @@ async function scrapePage(page: Page, target: Target, options: ScrapeOptions): P
 	if (matchCount) {
 		log(`${matchCount} elements matched`, { prefix })
 
-		const screenshot = await makeScreenshot(page)
+		const screenshot = await makeScreenshot(page, listingElements)
 
 		await onMatch?.({ target: target, screenshot, matchCount })
 	} else {

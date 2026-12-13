@@ -4,7 +4,7 @@
 
 Watch web pages and get an email when something you care about appears.
 
-Scrape Alert loads each page in headless Chromium, selects elements with a CSS selector (or your own Puppeteer function), and checks their text against a regular expression. When anything matches you get an email with a full-page screenshot. Every run is recorded, and `send-report` emails you a digest of the results.
+Scrape Alert loads each page in headless Chromium, selects elements with a CSS selector (or your own Puppeteer function), and checks their text against a regular expression. When anything matches you get an email with a full-page screenshot, with a box drawn around each matching element. Every run is recorded, and `send-report` emails you a digest of the results.
 
 ## Requirements
 

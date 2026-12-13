@@ -4,7 +4,7 @@
 
 Watch web pages and get an email when something you care about appears.
 
-Scrape Alert loads each page in headless Chromium, selects elements with a CSS selector (or your own Puppeteer function), and checks their text against a regular expression. When anything matches you get an email with a full-page screenshot. Every run is recorded, and `send-report` emails you a digest of the results.
+Scrape Alert loads each page in headless Chromium, selects elements with a CSS selector (or your own Puppeteer function), and checks their text against a regular expression. When anything matches you get an email with a full-page screenshot, with a box drawn around each matching element. Every run is recorded, and `send-report` emails you a digest of the results.
 
 ## Requirements
 
@@ -174,35 +174,9 @@ Example crontab: scrape hourly, send a report every morning.
 
 Set `SMTP_PASS` and `TZ` in the crontab or the environment cron runs in. Both commands exit with 1 when an email fails to send, so a job monitor can alert you about the one failure that can't email you about itself.
 
-## Development
+## Contributing
 
-```sh
-npm run check      # lint, type check and test: run before committing
-npm run lint:fix   # auto-format and fix lint issues
-npm test           # tests only
-```
-
-- **Language:** TypeScript, run natively by Node through type stripping. `tsc` only type checks.
-- **Tests:** built-in `node:test`; browser tests use Puppeteer's bundled Chrome.
-- **Lint/format:** [Biome](https://biomejs.dev).
-
-See [AGENTS.md](AGENTS.md) for project conventions.
-
-## Releasing
-
-1. On your pull request branch, bump the version with `npm run bump:patch`, `bump:minor` or `bump:major`. It prints the tag command to run after merging. It sets `package.json` and `package-lock.json` to the next version after the last commit's, without committing, so the bump goes in with your change. Every commit needs a new version: a pre-commit hook, enabled by `npm install`, rejects commits that don't raise it (skip it with `git commit --no-verify`), and CI fails a pull request whose version isn't greater than the base branch's.
-2. After merging, tag the merge commit on `main` and push the tag. Tags are bare versions with no `v` prefix:
-
-   ```sh
-   git checkout main && git pull
-   git tag -a X.Y.Z -m X.Y.Z
-   git push origin X.Y.Z
-   ```
-
-CI checks the tag matches `package.json`, runs the checks, then pushes the image to Docker Hub. The repository needs:
-
-- variable `DOCKERHUB_USERNAME`: the Docker Hub account or organisation,
-- secret `DOCKERHUB_TOKEN`: a Docker Hub access token with read/write scope.
+See [AGENTS.md](AGENTS.md) and [docs/](docs/) for development and release instructions.
 
 ## License
 

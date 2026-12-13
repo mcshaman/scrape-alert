@@ -9,7 +9,7 @@ For each **target** in the config, `scrape-alert`:
 1. opens the page in headless Chromium (Puppeteer),
 2. selects elements with a CSS selector or a custom selector function,
 3. optionally filters them by a RegExp tested against each element's text,
-4. emails an alert with a full-page screenshot when anything matches (or when the page fails to load, or a selector function finds nothing),
+4. emails an alert with a full-page screenshot, matching elements boxed, when anything matches (or when the page fails to load, or a selector function finds nothing),
 5. appends a result to `results.json`.
 
 `send-report` emails a digest of `results.json` and can purge it. It can take the same config file, using only its `from`, `to` and SMTP settings. Both are typically run on a schedule (cron) via the Docker image.

@@ -12,11 +12,21 @@ Read this when committing, branching, opening a pull request or releasing.
 ## Branches and pull requests
 
 - Work on a branch, never directly on `main`, and open a pull request. CI (`.github/workflows/ci.yml`) runs lint, type check and tests, and a test build of the Docker image, and fails any pull request whose version isn't greater than the base branch's.
-- Pull requests are merged with the PR number in the subject, e.g. `(#5)`.
+- Push, open and squash-merge with the GitHub CLI. The squash commit's subject is the PR title followed by the PR number, e.g. `(#5)`:
+
+  ```sh
+  git push -u origin HEAD
+  gh pr create --fill
+  gh pr merge --squash --delete-branch
+  ```
 
 ## Releasing
 
-1. On the pull request branch, bump the version as above. `bump.sh` prints the tag command to run after merging.
-2. After merging, tag the merge commit on `main` with an annotated tag with **no `v` prefix** (`git tag -a X.Y.Z -m X.Y.Z`) and push the tag.
+1. On the pull request branch, bump the version as above. `bump.sh` prints the release command to run after merging.
+2. After merging, create a GitHub release for the version. It tags `main` with the bare version (**no `v` prefix**) and writes release notes from the merged pull requests:
+
+   ```sh
+   gh release create X.Y.Z --generate-notes --target main
+   ```
 
 The tag build checks the tag matches `package.json`, then pushes `linux/amd64` and `linux/arm64` images to Docker Hub as `<user>/scrape-alert:X.Y.Z`, `X.Y`, `X`, `latest` and `sha-…`. It needs the repository variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`.

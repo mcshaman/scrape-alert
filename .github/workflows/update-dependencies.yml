@@ -1,0 +1,95 @@
+name: Update dependencies
+
+# Monthly, runs scripts/update_deps.sh on main and opens (or refreshes) a draft pull
+# request from the update-dependencies branch. Nothing is merged automatically: a person
+# reviews the updates, marks the pull request ready and merges it. The branch is rebuilt
+# from main on every run, so commits pushed to it by hand are replaced.
+#
+# Pull requests opened with GITHUB_TOKEN don't trigger other workflows, so this one
+# starts CI on the branch itself; its results show as checks on the pull request.
+#
+# Requires "Allow GitHub Actions to create and approve pull requests"
+# (Settings → Actions → General → Workflow permissions).
+
+on:
+  schedule:
+    - cron: '0 3 1 * *' # 03:00 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+env:
+  BRANCH: update-dependencies
+
+jobs:
+  update:
+    name: Update dependencies
+    runs-on: ubuntu-latest
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - run: npm ci
+
+      - name: Update dependencies
+        id: update
+        run: |
+          scripts/update_deps.sh | tee "$RUNNER_TEMP/summary.md"
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit and push
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --force-create "$BRANCH"
+          git commit --all --message '🖍 Update dependencies'
+          git push --force origin "$BRANCH"
+
+      - name: Open or update pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'Updates every dependency to its latest version (`@types/node` stays on the Node major in `devEngines.runtime`) and refreshes `package-lock.json`, with a patch version bump.'
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "Opened by the [$GITHUB_WORKFLOW workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) with \`scripts/update_deps.sh\`."
+          } > "$RUNNER_TEMP/body.md"
+
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -F "body=@$RUNNER_TEMP/body.md" >/dev/null
+            # New commits need a fresh review, even if the earlier ones were marked ready.
+            gh pr ready "$number" --undo || true
+            echo "Updated pull request #$number (back to draft)"
+          else
+            gh pr create --draft --base main --head "$BRANCH" --title '🖍 Update dependencies' --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+      - name: Run CI on the branch
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$BRANCH"

@@ -37,7 +37,7 @@
 		"bump:patch": "./scripts/bump.sh patch"
 	},
 	"dependencies": {
-		"nodemailer": "^10.6.6",
+		"nodemailer": "^11.4.1",
 		"puppeteer": "^26.1.0"
 	},
 	"devDependencies": {
